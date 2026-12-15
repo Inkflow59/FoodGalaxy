@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+{% block title %}Inscription · FoodGalaxy{% endblock %}
+{% block body %}
+<div class="carte"><h1>Inscription</h1>
+    <form method="post">
+        <p><label>Nom<br><input name="nom" required></label></p>
+        <p><label>Prénom<br><input name="prenom" required></label></p>
+        <p><label>Email<br><input type="email" name="email" required></label></p>
+        <p><label>Mot de passe (8 caractères min.)<br><input type="password" name="mot_de_passe" required minlength="8"></label></p>
+        <input type="hidden" name="_token" value="{{ csrf_token('inscription') }}">
+        <button type="submit">Créer mon compte</button>
+    </form>
+</div>
+{% endblock %}

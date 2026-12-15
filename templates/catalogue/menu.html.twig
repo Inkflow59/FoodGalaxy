@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ restaurant.nom }} · FoodGalaxy{% endblock %}
+{% block body %}
+<h1>{{ restaurant.nom }} <span class="tag">{{ restaurant.typeCuisine }}</span></h1>
+<div class="carte"><strong>Minimum de commande : {{ restaurant.minimumCommande|euros }}</strong> (calculé sur le prix des produits uniquement)<br><span class="petit">{{ restaurant.adresse }}</span></div>
+{% for rubrique, produits in rubriques %}
+<div class="carte"><h2>{{ rubrique }}</h2>
+<table>{% for p in produits %}
+<tr><td><strong>{{ p.nom }}</strong><br><span class="petit">{{ p.description }}</span></td><td>{{ p.prix|euros }}</td>
+<td>{% if is_granted('ROLE_UTILISATEUR') or not app.user %}
+<form class="ligne" method="post" action="{{ path('app_panier_ajouter', {id: p.id}) }}">
+<input type="number" name="quantite" value="1" min="1" style="width:4rem"><input type="hidden" name="_token" value="{{ csrf_token('panier') }}"><button>Ajouter</button></form>{% endif %}</td></tr>
+{% endfor %}</table></div>
+{% else %}<p>La carte est vide.</p>{% endfor %}
+{% endblock %}

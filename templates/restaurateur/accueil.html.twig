@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+{% block body %}
+<h1>{{ restaurant.nom }}</h1>
+<div class="carte">
+    <p>Statut : <strong>{{ restaurant.estOuvert ? 'Ouvert' : 'Fermé' }}</strong>
+    <form class="ligne" method="post" action="{{ path('app_restaurateur_ouverture') }}"><input type="hidden" name="_token" value="{{ csrf_token('restaurateur') }}">
+        <button name="action" value="{{ restaurant.estOuvert ? 'fermer' : 'ouvrir' }}">{{ restaurant.estOuvert ? 'Fermer' : 'Ouvrir' }} mon restaurant</button></form></p>
+    <p>Adresse : {{ restaurant.adresse }} · Cuisine : {{ restaurant.typeCuisine }}</p>
+    <form method="post" action="{{ path('app_restaurateur_minimum') }}"><label>Minimum de commande (€) <input name="minimum" value="{{ (restaurant.minimumCommande / 100)|number_format(2, ',', '') }}" size="6"></label>
+        <input type="hidden" name="_token" value="{{ csrf_token('restaurateur') }}"><button>Enregistrer</button></form>
+</div>
+<div class="carte"><h2>Ma carte</h2>
+<table><tr><th>Produit</th><th>Rubrique</th><th>Prix (€)</th><th>Visibilité</th></tr>
+{% for p in restaurant.produits %}<tr><td><strong>{{ p.nom }}</strong><br><span class="petit">{{ p.description }}</span></td><td>{{ p.rubrique.libelle }}</td>
+<td><form class="ligne" method="post" action="{{ path('app_restaurateur_produit_prix', {id: p.id}) }}"><input name="prix" value="{{ (p.prix / 100)|number_format(2, ',', '') }}" size="6"><input type="hidden" name="_token" value="{{ csrf_token('restaurateur') }}"><button class="secondaire">Changer</button></form></td>
+<td><form class="ligne" method="post" action="{{ path('app_restaurateur_produit_visibilite', {id: p.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('restaurateur') }}">
+<button name="action" value="{{ p.estMasque ? 'afficher' : 'masquer' }}" class="secondaire">{{ p.estMasque ? 'Masqué : remettre' : 'Masquer (rupture)' }}</button></form></td></tr>
+{% else %}<tr><td colspan="4">Aucun produit.</td></tr>{% endfor %}</table></div>
+<div class="carte"><h2>Ajouter un produit</h2>
+<form method="post" action="{{ path('app_restaurateur_produit_ajouter') }}">
+<p><input name="nom" placeholder="Nom" required> <select name="rubrique" required>{% for r in rubriques %}<option value="{{ r.value }}">{{ r.libelle }}</option>{% endfor %}</select> <input name="prix" placeholder="Prix TTC (€)" size="8" required></p>
+<p><textarea name="description" placeholder="Description" rows="2" cols="50" required></textarea></p>
+<input type="hidden" name="_token" value="{{ csrf_token('restaurateur') }}"><button>Ajouter</button></form></div>
+{% endblock %}

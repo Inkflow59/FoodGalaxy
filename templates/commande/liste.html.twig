@@ -1,0 +1,7 @@
+{% extends 'base.html.twig' %}
+{% block body %}
+<h1>Mes commandes</h1>
+<div class="carte"><table><tr><th>N°</th><th>Date</th><th>Restaurant</th><th>Total</th></tr>
+{% for c in commandes %}<tr><td><a href="{{ path('app_commande', {id: c.id}) }}">#{{ c.id }}</a></td><td>{{ c.passeeLe|date('d/m/Y H:i') }}</td><td>{{ c.restaurant.nom }}</td><td>{{ c.total|euros }}</td></tr>
+{% else %}<tr><td colspan="4">Aucune commande.</td></tr>{% endfor %}</table></div>
+{% endblock %}

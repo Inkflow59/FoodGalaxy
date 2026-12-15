@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+{% block body %}
+<h1>Livraisons</h1>
+<div class="carte"><h2>Disponibles</h2><table><tr><th>Récupérer à (restaurant)</th><th>Livrer à</th><th></th></tr>
+{% for l in disponibles %}<tr><td>{{ l.adresseRestaurant }}</td><td>{{ l.adresseLivraison }}</td>
+<td><form method="post" action="{{ path('app_livreur_accepter', {id: l.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('livreur') }}"><button>Accepter</button></form></td></tr>
+{% else %}<tr><td colspan="3">Aucune livraison disponible.</td></tr>{% endfor %}</table></div>
+<div class="carte"><h2>Mes livraisons acceptées</h2><table><tr><th>Récupérer à (restaurant)</th><th>Livrer à</th><th>Acceptée le</th></tr>
+{% for l in mes_livraisons %}<tr><td>{{ l.adresseRestaurant }}</td><td>{{ l.adresseLivraison }}</td><td>{{ l.accepteeLe|date('d/m/Y H:i') }}</td></tr>
+{% else %}<tr><td colspan="3">Aucune.</td></tr>{% endfor %}</table></div>
+{% endblock %}

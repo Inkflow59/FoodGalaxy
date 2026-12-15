@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}FoodGalaxy{% endblock %}</title>
+    <style>
+        body{font-family:system-ui,sans-serif;margin:0;background:#f6f4f1;color:#222}
+        header{background:#1f2a44;color:#fff;padding:.8rem 1.5rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+        header a{color:#fff;text-decoration:none} header .marque{font-weight:700;font-size:1.2rem;margin-right:auto}
+        main{max-width:960px;margin:1.5rem auto;padding:0 1rem}
+        .carte{background:#fff;border-radius:8px;padding:1rem 1.2rem;margin-bottom:1rem;box-shadow:0 1px 3px #0002}
+        .flash{padding:.7rem 1rem;border-radius:6px;margin-bottom:1rem}
+        .succes{background:#d9f2dc}.erreur{background:#fbd9d9}
+        table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:.4rem;border-bottom:1px solid #eee;vertical-align:top}
+        input,select,textarea,button{font:inherit;padding:.4rem .6rem;margin:.15rem 0}
+        button{background:#e8590c;color:#fff;border:0;border-radius:5px;cursor:pointer}
+        button.secondaire{background:#667}
+        form.ligne{display:inline-flex;gap:.4rem;align-items:center}
+        .petit{color:#666;font-size:.9rem}.tag{background:#eee;border-radius:4px;padding:0 .4rem;font-size:.8rem}
+    </style>
+</head>
+<body>
+<header>
+    <a class="marque" href="{{ path('app_accueil') }}">🌌 FoodGalaxy</a>
+    {% if is_granted('ROLE_UTILISATEUR') %}
+        <a href="{{ path('app_panier') }}">Panier</a><a href="{{ path('app_mes_commandes') }}">Mes commandes</a>
+    {% elseif is_granted('ROLE_RESTAURATEUR') %}
+        <a href="{{ path('app_restaurateur') }}">Mon restaurant</a><a href="{{ path('app_restaurateur_commandes') }}">Commandes</a>
+    {% elseif is_granted('ROLE_LIVREUR') %}
+        <a href="{{ path('app_livreur') }}">Livraisons</a>
+    {% elseif is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_admin') }}">Administration</a><a href="{{ path('app_admin_commandes') }}">Toutes les commandes</a>
+    {% endif %}
+    {% if app.user %}
+        <span class="petit">{{ app.user.userIdentifier }}</span><a href="{{ path('app_logout') }}">Déconnexion</a>
+    {% else %}
+        <a href="{{ path('app_login') }}">Connexion</a><a href="{{ path('app_inscription') }}">Inscription</a>
+    {% endif %}
+</header>
+<main>
+    {% for type in ['succes', 'erreur'] %}{% for message in app.flashes(type) %}<div class="flash {{ type }}">{{ message }}</div>{% endfor %}{% endfor %}
+    {% block body %}{% endblock %}
+</main>
+</body>
+</html>

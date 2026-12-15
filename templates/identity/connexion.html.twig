@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+{% block title %}Connexion · FoodGalaxy{% endblock %}
+{% block body %}
+<div class="carte"><h1>Connexion</h1>
+    {% if erreur %}<div class="flash erreur">Identifiants invalides.</div>{% endif %}
+    <form method="post">
+        <p><label>Email<br><input type="email" name="_username" value="{{ dernier_email }}" required autofocus></label></p>
+        <p><label>Mot de passe<br><input type="password" name="_password" required></label></p>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+        <button type="submit">Se connecter</button>
+    </form>
+    <p class="petit">Pas de compte ? <a href="{{ path('app_inscription') }}">Inscrivez-vous</a>. Les comptes restaurateur et livreur sont créés par l'administrateur.</p>
+</div>
+{% endblock %}

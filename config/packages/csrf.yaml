@@ -1,0 +1,3 @@
+# Jetons CSRF classiques (stockés en session) : fonctionnent sans JavaScript.
+framework:
+    csrf_protection: true

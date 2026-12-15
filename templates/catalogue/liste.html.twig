@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+{% block body %}
+<h1>Restaurants ouverts</h1>
+{% for r in restaurants %}
+<div class="carte"><h2><a href="{{ path('app_restaurant', {id: r.id}) }}">{{ r.nom }}</a> <span class="tag">{{ r.typeCuisine }}</span></h2>
+    <p class="petit">{{ r.adresse }} · Minimum de commande : <strong>{{ r.minimumCommande|euros }}</strong></p></div>
+{% else %}<p>Aucun restaurant n'est ouvert pour le moment.</p>{% endfor %}
+{% endblock %}

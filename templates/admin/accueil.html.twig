@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+{% block body %}
+<h1>Administration</h1>
+<div class="carte"><h2>Restaurants</h2><table><tr><th>Restaurant</th><th>Minimum</th><th>Statut</th><th>Restaurateur</th></tr>
+{% for r in restaurants %}<tr><td><strong>{{ r.nom }}</strong><br><span class="petit">{{ r.adresse }} · {{ r.typeCuisine }}</span></td><td>{{ r.minimumCommande|euros }}</td><td>{{ r.estOuvert ? 'Ouvert' : 'Fermé' }}</td>
+<td>{% if r.restaurateur %}{{ r.restaurateur.prenom }} {{ r.restaurateur.nom }} ({{ r.restaurateur.email }}){% else %}
+<form method="post" action="{{ path('app_admin_restaurateur_creer', {id: r.id}) }}"><input name="prenom" placeholder="Prénom" size="10" required> <input name="nom" placeholder="Nom" size="10" required> <input type="email" name="email" placeholder="Email" required> <input type="password" name="mot_de_passe" placeholder="Mot de passe" required>
+<input type="hidden" name="_token" value="{{ csrf_token('admin') }}"><button>Créer le compte</button></form>{% endif %}</td></tr>{% endfor %}</table></div>
+<div class="carte"><h2>Créer un restaurant</h2><form method="post" action="{{ path('app_admin_restaurant_creer') }}">
+<input name="nom" placeholder="Nom" required> <input name="adresse" placeholder="Adresse" size="30" required> <input name="type_cuisine" placeholder="Type de cuisine" required> <input name="minimum" placeholder="Minimum (€)" size="8" required>
+<input type="hidden" name="_token" value="{{ csrf_token('admin') }}"><button>Créer</button></form></div>
+<div class="carte"><h2>Créer un compte livreur</h2><form method="post" action="{{ path('app_admin_livreur_creer') }}">
+<input name="prenom" placeholder="Prénom" required> <input name="nom" placeholder="Nom" required> <input type="email" name="email" placeholder="Email" required> <input type="password" name="mot_de_passe" placeholder="Mot de passe" required>
+<input type="hidden" name="_token" value="{{ csrf_token('admin') }}"><button>Créer</button></form></div>
+{% endblock %}
