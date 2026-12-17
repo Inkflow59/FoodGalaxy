@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livraison\UI;
 
 use App\Livraison\Application\AccepterLivraison;
+use App\Livraison\Application\SuiviLivraison;
 use App\Livraison\Infrastructure\LivraisonRepository;
 use App\Shared\UI\BaseController;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,6 +33,26 @@ final class LivreurController extends BaseController
     {
         $this->verifierCsrf($request, 'livreur');
         $this->executer(fn () => $accepter($this->compte(), $id), 'Livraison acceptée.');
+
+        return $this->redirectToRoute('app_livreur');
+    }
+
+    /** R45 : le livreur indique qu'il a récupéré la commande. */
+    #[Route('/livraisons/{id}/recuperer', name: 'app_livreur_recuperer', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function recuperer(int $id, Request $request, SuiviLivraison $suivi): Response
+    {
+        $this->verifierCsrf($request, 'livreur');
+        $this->executer(fn () => $suivi->recuperer($this->compte(), $id), 'Commande récupérée.');
+
+        return $this->redirectToRoute('app_livreur');
+    }
+
+    /** R18 : le livreur indique la livraison ; la commande l'enregistre. */
+    #[Route('/livraisons/{id}/livrer', name: 'app_livreur_livrer', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function livrer(int $id, Request $request, SuiviLivraison $suivi): Response
+    {
+        $this->verifierCsrf($request, 'livreur');
+        $this->executer(fn () => $suivi->livrer($this->compte(), $id), 'Livraison enregistrée.');
 
         return $this->redirectToRoute('app_livreur');
     }

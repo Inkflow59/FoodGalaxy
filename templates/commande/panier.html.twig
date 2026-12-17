@@ -5,9 +5,12 @@
 <div class="carte"><h2>{{ restaurant.nom }}</h2><p class="petit">Minimum de commande : {{ restaurant.minimumCommande|euros }}</p>
 <table><tr><th>Produit</th><th>Qté</th><th>Prix unitaire</th><th>Sous-total</th></tr>
 {% for l in lignes %}<tr><td>{{ l[0].nom }}</td><td>{{ l[1] }}</td><td>{{ l[0].prix|euros }}</td><td>{{ (l[0].prix * l[1])|euros }}</td></tr>{% endfor %}
-<tr><th colspan="3">Total</th><th>{{ total|euros }}</th></tr></table></div>
+<tr><th colspan="3">Total</th><th>{{ total|euros }}</th></tr></table>
+{% if total < restaurant.minimumCommande %}<p class="erreur">Il vous reste {{ (restaurant.minimumCommande - total)|euros }} à ajouter pour atteindre le minimum de commande.</p>{% endif %}</div>
 <div class="carte"><form method="post" action="{{ path('app_panier_valider') }}">
 <p><label>Adresse de livraison<br><input name="adresse_livraison" size="50" required></label></p>
+<p><label>Code promo (facultatif)<br><input name="code_promo" size="20" maxlength="20"></label></p>
+<p class="petit">Frais de livraison : {{ 299|euros }}, ajoutés à la validation.</p>
 <p class="petit">Le paiement n'est pas encore en place : la commande est considérée comme payée à la validation.</p>
 <input type="hidden" name="_token" value="{{ csrf_token('panier') }}"><button>Valider la commande</button></form>
 <form method="post" action="{{ path('app_panier_vider') }}"><input type="hidden" name="_token" value="{{ csrf_token('panier') }}"><button class="secondaire">Vider le panier</button></form></div>

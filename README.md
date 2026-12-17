@@ -55,7 +55,7 @@ php bin/console app:donnees-demo
 ```
 
 Crée 2 restaurants ouverts (Chez Luigi : minimum 15 €, Sakura : minimum 20 €), leurs restaurateurs, un livreur,
-un utilisateur et un administrateur. Mot de passe de tous les comptes : `motdepasse123`.
+un utilisateur, un administrateur et le code promo `PIZZA5` (5 € de réduction). Mot de passe de tous les comptes : `motdepasse123`.
 
 | Rôle | Email |
 |---|---|
@@ -68,14 +68,23 @@ un utilisateur et un administrateur. Mot de passe de tous les comptes : `motdepa
 ## Parcours
 
 - **Utilisateur** : s'inscrit (`/inscription`), choisit un restaurant ouvert, voit le menu et le minimum de commande,
-  remplit son panier (un seul restaurant), saisit l'adresse de livraison, valide, retrouve ses commandes.
+  remplit son panier (un seul restaurant), saisit l'adresse de livraison et un code promo éventuel, valide, retrouve ses commandes
+  et peut les annuler (avec un motif) tant qu'un livreur ne les a pas récupérées.
 - **Restaurateur** (`/restaurateur`) : ouvre/ferme son restaurant, fixe son minimum, ajoute des produits,
-  change les prix, masque les produits en rupture, consulte les commandes de son restaurant uniquement.
+  change les prix, masque les produits en rupture, accepte les commandes de son restaurant (et voit leurs annulations), uniquement les siennes.
 - **Administrateur** (`/admin`) : crée restaurants, comptes restaurateurs et livreurs, consulte toutes les commandes (lecture seule).
-- **Livreur** (`/livreur`) : voit les livraisons disponibles (adresse du restaurant + adresse de livraison), en accepte une. Ne peut rien créer ni modifier.
+- **Livreur** (`/livreur`) : voit les livraisons disponibles (adresse du restaurant + adresse de livraison), en accepte une (seulement si le restaurant a accepté la commande), indique la récupération puis la livraison. Ne peut rien créer ni modifier d'autre.
+
+### Annulation automatique des commandes sans réponse (R16b)
+
+Une commande restée 3 minutes sans réponse du restaurant est annulée et remboursée. Cette commande est à planifier
+chaque minute (cron, planificateur de tâches Windows ou `watch`) :
+
+```bash
+php bin/console app:annuler-commandes-sans-reponse
+```
 
 ## Tests
-
 ```bash
 php bin/phpunit
 ```

@@ -1,0 +1,27 @@
+# Fins de ligne : le dépôt contient du LF (voir .editorconfig), quel que soit le système.
+* text=auto eol=lf
+
+# Fichiers binaires : ni conversion, ni diff texte.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.pdf binary
+
+# Fichiers de verrouillage générés : pas de fusion automatique ligne à ligne.
+composer.lock -diff
+symfony.lock -diff
+
+# Exclus des archives (git archive, composer --prefer-dist) : tests et fichiers de développement.
+/tests export-ignore
+/.editorconfig export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/phpunit.dist.xml export-ignore
+/compose.yaml export-ignore

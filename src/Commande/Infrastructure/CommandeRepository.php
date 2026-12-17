@@ -6,6 +6,7 @@ namespace App\Commande\Infrastructure;
 
 use App\Catalogue\Domain\Restaurant;
 use App\Commande\Domain\Commande;
+use App\Commande\Domain\EtatCommande;
 use App\Identity\Domain\Compte;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -34,5 +35,14 @@ class CommandeRepository extends ServiceEntityRepository
     public function toutes(): array
     {
         return $this->findBy([], ['passeeLe' => 'DESC', 'id' => 'DESC']);
+    }
+
+    /** @return Commande[] commandes passées avant $limite et toujours sans réponse du restaurant (R16b) */
+    public function sansReponseDepuis(\DateTimeImmutable $limite): array
+    {
+        return $this->createQueryBuilder('c')
+            ->where('c.etat = :etat')->andWhere('c.passeeLe <= :limite')
+            ->setParameter('etat', EtatCommande::Passee)->setParameter('limite', $limite)
+            ->getQuery()->getResult();
     }
 }

@@ -23,8 +23,10 @@ Chaque contexte a son dossier dans `src/`.
 |---|---|---|
 | `Identity` | comptes, rôles, inscription, connexion | `Compte`, `Role` |
 | `Catalogue` | restaurants, carte, ouverture, minimum | `Restaurant`, `Produit`, `Rubrique` |
-| `Commande` | panier, validation, historique | `Commande`, `LigneCommande` |
-| `Livraison` | livraisons disponibles et acceptation | `Livraison` |
+| `Commande` | panier, validation, historique, cycle de vie (acceptée, récupérée, livrée, annulée) | `Commande`, `LigneCommande`, `EtatCommande`, `MotifAnnulation`, événements `CommandeAnnuleeParLeClient` et `CommandeLivree`, `NotificationClient` |
+| `Livraison` | livraisons disponibles, acceptation, récupération, livraison, annulation avec indemnité | `Livraison` |
+| `Paiement` | remboursements et reversements au restaurant | `Remboursement`, `ReversementRestaurant` |
+| `Promotions` | codes promo et leur utilisation | `Promotion`, `UtilisationCode`, `CodePromo` |
 | `Shared` | montants, exception métier, base des contrôleurs, administration, console | `Argent`, `RegleMetierViolee` |
 
 Les dépendances entre contextes sont directes : les entités se référencent par association Doctrine.
@@ -38,6 +40,11 @@ flowchart LR
     Livraison -->|commande| Commande
     Commande -.->|PasserCommande crée la livraison| Livraison
 ```
+
+**Événements** : `Commande` est la seule porte d'entrée de son état. L'annulation (par le client ou automatique après
+3 minutes) et la livraison produisent un événement, diffusé par `EventDispatcherInterface` dans la transaction du cas d'usage.
+Les contextes `Livraison`, `Paiement`, `Promotions` et `Catalogue` y réagissent par des classes `QuandCommande…`
+(`#[AsEventListener]`) et ne connaissent la commande que par son identifiant (sauf `Livraison`, qui garde son association).
 
 `Commande` et `Livraison` se connaissent donc mutuellement. De même, l'espace restaurateur
 (contexte `Catalogue`) lit `CommandeRepository`, et `AdminController` (dans `Shared`) utilise
@@ -73,6 +80,9 @@ erDiagram
     PRODUIT |o--o{ LIGNE_COMMANDE : "référencé par"
     COMMANDE ||--o| LIVRAISON : "donne lieu à"
     COMPTE |o--o{ LIVRAISON : "accepte"
+    PROMOTION ||--o{ UTILISATION_CODE : "utilisée par"
+    RESTAURANT ||--o{ NOTIFICATION_RESTAURANT : "prévenu par"
+    COMPTE ||--o{ NOTIFICATION_CLIENT : "prévenu par"
 ```
 
 Points à connaître :
@@ -86,7 +96,12 @@ Points à connaître :
 - **Panier** : il n'est pas en base. La session contient
   `['restaurant' => ?int, 'lignes' => [idProduit => quantité]]`.
 
-La migration `migrations/Version20261211130814.php` crée tout le schéma.
+- **Annulation** : `commande` porte l'état, les dates (acceptation, récupération, livraison, annulation), le motif,
+  les frais de livraison (2,99 €) et la réduction. `remboursement`, `reversement_restaurant` et `utilisation_code`
+  citent la commande par `commande_id` (sans clé étrangère).
+
+Migrations : `Version20261211130814` (schéma initial) puis `Version20261217100000` (annulation, promotions, paiements,
+notifications ; testée en montée et en descente, avec des commandes déjà enregistrées).
 
 ## 5. Flux principaux
 
@@ -131,17 +146,21 @@ puis appelle `Livraison::accepter()`. Si deux livreurs cliquent en même temps, 
 | GET | `/panier` | utilisateur | voir le panier |
 | POST | `/panier/ajouter/{id}` | utilisateur | ajouter un produit |
 | POST | `/panier/vider` | utilisateur | vider |
-| POST | `/panier/valider` | utilisateur | passer la commande |
+| POST | `/panier/valider` | utilisateur | passer la commande (adresse, code promo facultatif) |
 | GET | `/mes-commandes`, `/mes-commandes/{id}` | utilisateur | historique (les siennes uniquement) |
+| POST | `/mes-commandes/{id}/annuler` | utilisateur | annuler avec un motif (R32 à R46) |
 | GET | `/restaurateur` | restaurateur | mon restaurant et ma carte |
 | POST | `/restaurateur/ouverture` | restaurateur | ouvrir ou fermer |
 | POST | `/restaurateur/minimum` | restaurateur | fixer le minimum |
 | POST | `/restaurateur/produits` | restaurateur | ajouter un produit |
 | POST | `/restaurateur/produits/{id}/prix` | restaurateur | changer le prix |
 | POST | `/restaurateur/produits/{id}/visibilite` | restaurateur | masquer ou remettre |
-| GET | `/restaurateur/commandes` | restaurateur | commandes de mon restaurant |
+| GET | `/restaurateur/commandes` | restaurateur | commandes de mon restaurant et annulations |
+| POST | `/restaurateur/commandes/{id}/accepter` | restaurateur | accepter une commande |
 | GET | `/livreur` | livreur | livraisons disponibles et acceptées |
-| POST | `/livreur/livraisons/{id}/accepter` | livreur | accepter |
+| POST | `/livreur/livraisons/{id}/accepter` | livreur | accepter (commande déjà acceptée par le restaurant) |
+| POST | `/livreur/livraisons/{id}/recuperer` | livreur | indiquer la récupération |
+| POST | `/livreur/livraisons/{id}/livrer` | livreur | indiquer la livraison |
 | GET | `/admin` | administrateur | restaurants et formulaires de création |
 | POST | `/admin/restaurants` | administrateur | créer un restaurant |
 | POST | `/admin/restaurants/{id}/restaurateur` | administrateur | créer son restaurateur |
@@ -149,6 +168,8 @@ puis appelle `Livraison::accepter()`. Si deux livreurs cliquent en même temps, 
 | GET | `/admin/commandes` | administrateur | toutes les commandes |
 
 La liste à jour s'obtient avec `php bin/console debug:router`.
+
+Commandes console : `app:creer-admin`, `app:donnees-demo`, `app:annuler-commandes-sans-reponse` (à planifier chaque minute).
 
 ## 7. Sécurité
 
@@ -180,10 +201,13 @@ php bin/phpunit --testdox
 |---|---|
 | `tests/Unit/DomaineTest.php` | règles du domaine, sans base |
 | `tests/Functional/ParcoursTest.php` | cas d'usage et contrôle d'accès HTTP, sur SQLite |
+| `tests/Functional/CriteresAcceptationTest.php` | critères d'acceptation des user stories (Notion), par formulaires HTTP |
+| `tests/Functional/AnnulationTest.php` | annulation, remboursements, codes promo, indemnité, annulation automatique, reversement |
 | `tests/Functional/FonctionnelTestCase.php` | base commune : schéma recréé avant chaque test, fabriques de comptes |
 
 Les tests fonctionnels construisent le schéma depuis les entités, pas depuis les migrations :
-une migration incorrecte ne les fait donc pas échouer.
+une migration incorrecte ne les fait donc pas échouer. Vérifier une migration avec `php bin/console doctrine:migrations:migrate`
+puis `doctrine:schema:validate` sur une base jetable.
 
 Les lignes `[error] Uncaught PHP Exception …` affichées pendant l'exécution sont attendues : les tests
 provoquent volontairement des refus 403 et 404.

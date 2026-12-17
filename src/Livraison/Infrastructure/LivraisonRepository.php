@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livraison\Infrastructure;
 
+use App\Commande\Domain\EtatCommande;
 use App\Identity\Domain\Compte;
 use App\Livraison\Domain\Livraison;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -20,7 +21,13 @@ class LivraisonRepository extends ServiceEntityRepository
     /** @return Livraison[] */
     public function disponibles(): array
     {
-        return $this->findBy(['livreur' => null], ['id' => 'ASC']);
+        // R20 : seules les livraisons de commandes acceptées par le restaurant sont proposées.
+        return $this->createQueryBuilder('l')
+            ->join('l.commande', 'c')
+            ->where('l.livreur IS NULL')->andWhere('l.annulee = false')->andWhere('c.etat = :etat')
+            ->setParameter('etat', EtatCommande::Acceptee)
+            ->orderBy('l.id', 'ASC')
+            ->getQuery()->getResult();
     }
 
     /** @return Livraison[] */

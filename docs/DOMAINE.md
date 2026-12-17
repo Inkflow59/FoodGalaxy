@@ -12,7 +12,9 @@ Dans le code, les références « Restaurateur R5 », « Livreur R6 », « Admin
 | Identity | Compte (email, nom, prénom, mot de passe, un rôle) | Compte |
 | Catalogue | Restaurant (nom, adresse, type de cuisine, minimum, ouvert/fermé), Produit (nom, description, prix, rubrique, masqué) | Restaurant |
 | Commande | Panier (session), Commande (adresse de livraison, date, total), Ligne (produit, quantité, prix unitaire figé) | Commande |
-| Livraison | Livraison (1 commande, 0 ou 1 livreur) | Livraison |
+| Livraison | Livraison (1 commande, 0 ou 1 livreur, indemnité d'annulation) | Livraison |
+| Paiement | Remboursement, Reversement au restaurant (cités par l'identifiant de la commande) | Remboursement, Reversement |
+| Promotions | Promotion (code, réduction), Utilisation du code (une par commande, rendue ou conservée) | Promotion |
 
 Vocabulaire : « utilisateur » = la personne qui commande ; « client » = restaurant, pour la compta (annexe D). « Adresse du restaurateur » (Miro) = adresse du restaurant.
 
@@ -39,6 +41,46 @@ Vocabulaire : « utilisateur » = la personne qui commande ; « client » = rest
 | Livreur R2/R3/R9 lit les deux adresses, rien d'autre | `livreur/accueil.html.twig` | `testLeLivreurNeVoitQueLesDeuxAdresses` |
 | Livreur R10–R13 ne crée ni ne modifie rien | aucune route d'écriture ; `access_control` | `testLeLivreurNePeutRienCreerNiModifierParHttp` |
 
+## Annulation par le client (cas pratique Miro : R32 à R46)
+
+Source : cadres du Miro « Les règles de l'annulation », « Les mots et les contradictions », « La vie d'une annulation »,
+« Le modèle : contextes et agrégats », « Les user stories », « Les points ouverts », « Questions du fondateur », plus les ateliers 3 à 5
+(valeur ou entité, ce qu'une valeur a le droit de valoir, ce qui passe par la commande).
+
+**Principe** : `Commande::annulerParLeClient()` est la seule porte d'entrée. Elle vérifie ses règles, change son état et retourne l'événement
+`CommandeAnnuleeParLeClient`. `AnnulerCommande` le diffuse dans la même transaction ; chaque contexte réagit (`QuandCommandeAnnulee`)
+et ne connaît la commande que par son identifiant.
+
+| Règle (Miro) | Où | Test |
+|---|---|---|
+| R32/R33 annulable tant qu'un livreur ne l'a pas récupérée | `Commande::annulerParLeClient`, `estAnnulable` | `testUnClientPeutAnnulerUneCommandeNonRecuperee`, `testUnClientNePeutPlusAnnulerUneCommandeRecuperee` |
+| R34 avant acceptation : remboursement intégral | `Remboursement::pour` (nature « intégral »), `Commande::montantPaye` | `testUneAnnulationAvantAcceptationRembourseTout…` |
+| R35 avant acceptation : code rendu ; R38 après : conservé | `Promotions\QuandCommandeAnnulee`, `UtilisationCode::rendre` | `testUnCodeRenduPeutServirDeNouveau…`, `testUneAnnulationApresAcceptation…` |
+| R36 après acceptation : frais de livraison remboursés | `Remboursement::pour` (nature « frais de livraison ») | `testUneAnnulationApresAcceptation…` |
+| R37 (précise R27) restaurant payé de ses plats | `ReversementRestaurant::pour` | idem |
+| R39/R40 motif obligatoire, 3 valeurs | `MotifAnnulation::depuisSaisie` | `testUneAnnulationSansMotifEstRefusee`, `testUnMotifHorsListeEstRefuse`, `testChacunDesTroisMotifsEstAccepte` |
+| R41 restaurant prévenu | `Catalogue\QuandCommandeAnnulee` → `NotificationRestaurant` | `testUneAnnulationAvantAcceptation…` |
+| R42/R43 livreur attribué prévenu, indemnité de 2 € ; R28 livraison annulée | `Livraison::annulerAvecLaCommande` | `testUneLivraisonAnnulee…IndemniteDeDeuxEuros`, `testAucuneIndemniteSansLivreurAttribue` |
+| R44 pas de seconde annulation | `Commande::annulerParLeClient` | `testUneCommandeDejaAnnulee…` |
+| R45 le livreur déclare la récupération (la commande l'enregistre) | `Livraison::recuperer` → `Commande::marquerRecuperee` | `testLaPremiereActionGagne…` |
+| R24/R31 une commande annulée ne peut pas être livrée, ni livrée deux fois | `Commande::marquerLivree` | `testUneCommandeAnnuleeNePeutPasEtreDeclareeLivree` |
+| R16b/R16c/R30/R46 annulation automatique après 3 minutes sans réponse (sans motif, remboursement intégral, code rendu, restaurant prévenu) | `Commande::annulerAutomatiquement`, `AnnulerCommandesSansReponse`, console `app:annuler-commandes-sans-reponse` (à planifier chaque minute) | `testUneCommandeSansReponseDepuisTroisMinutes…`, `testUneCommandeDejaAccepteeNEstPasAnnulee…`, `testUneCommandeSansReponseEstAnnuleeAutomatiquementParLaCommandeConsole` |
+| R20 (précise R17) un livreur n'est attribué qu'à une commande acceptée | `Livraison::accepter`, `LivraisonRepository::disponibles` | `testUnLivreurNEstPasAttribueAvantLAcceptationDuRestaurant`, `testAucunLivreurNEstAttribue…` |
+| R21 « votre livreur arrive » seulement pour une commande acceptée | `AccepterLivraison` → `NotificationClient` | `testAucunLivreurNEstAttribueAvantLAcceptationEtLeClientRecoitLeMessageApres` |
+| R23 le livreur d'une commande annulée est libéré ; R26 pas de prise en charge d'une commande annulée | `Livraison::annulerAvecLaCommande`, `accepter` | `testLeLivreurEstLibereQuandLeClientAnnule`, `testUneLivraisonAnnuleeNePeutPlusEtreAcceptee` |
+| R27 le restaurant est payé d'une commande livrée | `Commande::marquerLivree` → `CommandeLivree` → `ReversementRestaurant::pourLivraison` | `testLeRestaurantEstPayeDeSesPlatsQuandLaCommandeEstLivree` |
+| User story Minimum : « il reste X à ajouter » | `commande/panier.html.twig` | – |
+| Atelier 3 ex. 2 : code promo remis en forme (majuscules, sans espaces) | `CodePromo` | `testUnCodePromoEstRemisEnFormeEtRefuseSiInvalide` |
+
+Hypothèses retenues pour les points ouverts du Miro (à faire valider) :
+- Remboursement intégral avec code promo = ce que le client a réellement payé (plats après réduction + 2,99 € de livraison).
+- « Livreur sur place sans avoir cliqué » : la première action enregistrée gagne (verrou sur la commande), la seconde est refusée.
+- L'indemnité de 2 € est enregistrée sur la livraison ; son paiement (reversement du lundi) n'est pas implémenté.
+- Le motif est enregistré, sans effet sur le remboursement ni sur l'indemnité.
+- Un client ne peut utiliser un même code qu'une fois tant qu'il ne lui a pas été rendu.
+- Pas d'annulation après la livraison (réclamation, autre fonctionnalité).
+- Non implémenté : un vrai module de paiement, la commission et le reversement du lundi (note T6 : à ne pas coder).
+
 ## Contradictions entre documents et décisions prises
 
 | N° | Contradiction | Décision appliquée | Statut |
@@ -51,6 +93,10 @@ Vocabulaire : « utilisateur » = la personne qui commande ; « client » = rest
 | C6 | Livreur R2 (Miro, US-L2 CA1) : le livreur lit l'adresse de livraison, sans condition ; `Regles metier - Livreur.md` P4 propose de ne la révéler qu'**après acceptation**. | Les deux adresses sont visibles dans la liste des livraisons disponibles et acceptées (suit Miro/US : « une règle = une condition »). Restreindre est une ligne dans `livreur/accueil.html.twig`. | **À valider** (donnée personnelle de l'utilisateur) |
 | C7 | Numérotation : les règles Livreur du Miro (R1–R13) diffèrent de celles de `Regles metier - Livreur.md` (RL1–RL19). | Le code cite la numérotation Miro. | Information |
 | C8 | Le cadre « Contradictions » du Miro ne contient qu'un texte de remplissage (« Contradiction 1 : sfdhsv… »). | Ignoré. | Information |
+| C11 | R25 : code rendu pour toute commande annulée. Direction 3 : pas rendu après l'acceptation. | R25 ne vaut qu'avant l'acceptation ; R35 et R38 la remplacent pour le client. | À valider (marketing) |
+| C12 | R27 : restaurant payé seulement si livrée. Direction 3 : payé de ses plats même annulée. | Payé si livrée, ou annulée par le client après l'acceptation (R37). | À valider (compta, partenariats) |
+| C13 | R20 : livreur attribué après l'acceptation. Direction 5 : « si un livreur était déjà attribué ». | Indemnité seulement si le livreur est attribué et le restaurant a accepté. | Déduit |
+| C14 | R28 annule la livraison, R43 verse quand même 2 €. | Deux faits distincts, les deux s'appliquent. | Déduit |
 
 ## Déductions à valider (rien n'est écrit dans les sources)
 

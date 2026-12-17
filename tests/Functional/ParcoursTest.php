@@ -49,10 +49,25 @@ final class ParcoursTest extends FonctionnelTestCase
         $commande = $passer($jean, '3 rue du Client');
         self::assertSame(2200, $commande->getTotal());
 
-        // La livraison existe, le livreur la voit et l'accepte ; le second échoue.
+        // La livraison existe mais n'est proposée qu'après l'acceptation du restaurant (R20) ; le livreur l'accepte, le second échoue.
         $livraison = $this->em->getRepository(Livraison::class)->findOneBy([]);
         self::assertNotNull($livraison);
         $accepter = $this->service(AccepterLivraison::class);
+        self::assertCount(0, $this->em->getRepository(Livraison::class)->disponibles());
+        try {
+            $accepter($livreur, $livraison->getId());
+            self::fail('Le restaurant n\'a pas accepté : aucun livreur attribué.');
+        } catch (RegleMetierViolee $e) {
+            self::assertSame('R20', $e->regle);
+        }
+        $this->reinitialiserEntityManager();
+        $restaurateur = $this->compteParEmail('luigi@t.fr');
+        $livreur = $this->compteParEmail('liv@t.fr');
+        $admin = $this->compteParEmail('admin@t.fr');
+        $livraison = $this->em->getRepository(Livraison::class)->findOneBy([]);
+        $accepter = $this->service(AccepterLivraison::class);
+        $this->service(\App\Commande\Application\SuiviCommande::class)->accepter($restaurateur, (int) $commande->getId());
+        self::assertCount(1, $this->em->getRepository(Livraison::class)->disponibles());
         $accepter($livreur, $livraison->getId());
         $livreur2 = $this->livreur($admin, 'liv2@t.fr');
         try {
@@ -177,7 +192,8 @@ final class ParcoursTest extends FonctionnelTestCase
         $jean = $this->utilisateur();
         $livreur = $this->livreur($admin);
         $this->service(Panier::class)->ajouter($pizza);
-        $this->service(PasserCommande::class)($jean, '3 rue du Client');
+        $commande = $this->service(PasserCommande::class)($jean, '3 rue du Client');
+        $this->service(\App\Commande\Application\SuiviCommande::class)->accepter($restaurateur, (int) $commande->getId());
 
         $this->client->loginUser($livreur);
         $this->client->request('GET', '/livreur');

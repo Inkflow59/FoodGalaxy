@@ -29,6 +29,18 @@ abstract class FonctionnelTestCase extends WebTestCase
         $outil->createSchema($this->em->getMetadataFactory()->getAllMetadata());
     }
 
+    /** Un cas d'usage qui échoue ferme l'EntityManager (rollback) : on repart d'un EntityManager neuf, les données restent en base. */
+    protected function reinitialiserEntityManager(): void
+    {
+        static::getContainer()->get('doctrine')->resetManager();
+        $this->em = static::getContainer()->get(EntityManagerInterface::class);
+    }
+
+    protected function compteParEmail(string $email): ?Compte
+    {
+        return $this->em->getRepository(Compte::class)->findOneBy(['email' => $email]);
+    }
+
     protected function service(string $classe): object
     {
         return static::getContainer()->get($classe);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livraison\Application;
 
+use App\Commande\Domain\NotificationClient;
 use App\Identity\Domain\Compte;
 use App\Livraison\Domain\Livraison;
 use App\Shared\Domain\RegleMetierViolee;
@@ -32,7 +33,11 @@ final class AccepterLivraison
                 throw new RegleMetierViolee('Cette livraison n\'existe pas.', 'Livreur R7');
             }
             $this->em->refresh($livraison, LockMode::PESSIMISTIC_WRITE);
-            $livraison->accepter($livreur, \DateTimeImmutable::createFromInterface($this->clock->now()));
+            $maintenant = \DateTimeImmutable::createFromInterface($this->clock->now());
+            $livraison->accepter($livreur, $maintenant);
+            // R21 : « votre livreur arrive » n'est envoyé que pour une commande acceptée (accepter() le garantit, R20).
+            $commande = $livraison->getCommande();
+            $this->em->persist(new NotificationClient($commande->getUtilisateur(), (int) $commande->getId(), 'Votre livreur arrive.', $maintenant));
 
             return $livraison;
         });

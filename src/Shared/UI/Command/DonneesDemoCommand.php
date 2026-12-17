@@ -6,6 +6,7 @@ namespace App\Shared\UI\Command;
 
 use App\Catalogue\Application\GestionCatalogue;
 use App\Identity\Application\CreerCompte;
+use App\Promotions\Application\GestionPromotions;
 use App\Identity\Domain\Role;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -16,7 +17,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand(name: 'app:donnees-demo', description: 'Charge des comptes et restaurants de démonstration')]
 final class DonneesDemoCommand extends Command
 {
-    public function __construct(private readonly CreerCompte $comptes, private readonly GestionCatalogue $catalogue)
+    public function __construct(private readonly CreerCompte $comptes, private readonly GestionCatalogue $catalogue, private readonly GestionPromotions $promotions)
     {
         parent::__construct();
     }
@@ -43,10 +44,11 @@ final class DonneesDemoCommand extends Command
         ] as [$resto, $nom, $desc, $prix, $rub]) {
             $this->catalogue->ajouterProduit($resto, $nom, $desc, $prix, $rub);
         }
+        $this->promotions->creer($admin, 'PIZZA5', 500);
         $this->catalogue->ouvrir($r1);
         $this->catalogue->ouvrir($r2);
 
-        $output->writeln('Données de démo chargées (admin@, luigi@, sakura@, livreur@, jean@foodgalaxy.test / ' . $mdp . ').');
+        $output->writeln('Données de démo chargées (admin@, luigi@, sakura@, livreur@, jean@foodgalaxy.test / ' . $mdp . '). Code promo : PIZZA5 (5 €).');
 
         return Command::SUCCESS;
     }

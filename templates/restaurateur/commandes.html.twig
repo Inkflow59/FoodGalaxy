@@ -1,7 +1,9 @@
 {% extends 'base.html.twig' %}
 {% block body %}
 <h1>Commandes · {{ restaurant.nom }}</h1>
-{% for c in commandes %}<div class="carte"><strong>#{{ c.id }}</strong> · {{ c.passeeLe|date('d/m/Y H:i') }} · {{ c.total|euros }}
-<ul>{% for l in c.lignes %}<li>{{ l.quantite }} × {{ l.nomProduit }} ({{ l.prixUnitaire|euros }})</li>{% endfor %}</ul></div>
+{% if notifications %}<div class="carte"><h2>Annulations</h2><ul>{% for n in notifications %}<li>{{ n.creeeLe|date('d/m/Y H:i') }} · {{ n.message }}</li>{% endfor %}</ul></div>{% endif %}
+{% for c in commandes %}<div class="carte"><strong>#{{ c.id }}</strong> · {{ c.passeeLe|date('d/m/Y H:i') }} · {{ c.total|euros }} · {{ c.etat.libelle }}
+<ul>{% for l in c.lignes %}<li>{{ l.quantite }} × {{ l.nomProduit }} ({{ l.prixUnitaire|euros }})</li>{% endfor %}</ul>
+{% if c.etat.value == 'passee' %}<form method="post" action="{{ path('app_restaurateur_commande_accepter', {id: c.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('restaurateur') }}"><button>Accepter la commande</button></form>{% endif %}</div>
 {% else %}<p>Aucune commande pour le moment.</p>{% endfor %}
 {% endblock %}

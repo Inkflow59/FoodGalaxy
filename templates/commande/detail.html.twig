@@ -1,8 +1,20 @@
 {% extends 'base.html.twig' %}
 {% block body %}
 <h1>Commande #{{ commande.id }}</h1>
-<div class="carte"><p>{{ commande.restaurant.nom }} · {{ commande.passeeLe|date('d/m/Y H:i') }}<br>Livraison : {{ commande.adresseLivraison }}</p>
+<div class="carte"><p>{{ commande.restaurant.nom }} · {{ commande.passeeLe|date('d/m/Y H:i') }}<br>Livraison : {{ commande.adresseLivraison }}<br>
+État : <strong>{{ commande.etat.libelle }}</strong>{% if commande.estAnnulee %} le {{ commande.annuleeLe|date('d/m/Y H:i') }} {% if commande.motifAnnulation %}(motif : {{ commande.motifAnnulation.libelle|lower }}){% else %}(automatiquement : sans réponse du restaurant en 3 minutes, remboursement intégral){% endif %}{% endif %}</p>
+{% for n in notifications %}<p class="petit">🛵 {{ n.creeeLe|date('d/m/Y H:i') }} · {{ n.message }}</p>{% endfor %}
 <table><tr><th>Produit</th><th>Qté</th><th>Prix unitaire</th><th>Sous-total</th></tr>
 {% for l in commande.lignes %}<tr><td>{{ l.nomProduit }}</td><td>{{ l.quantite }}</td><td>{{ l.prixUnitaire|euros }}</td><td>{{ (l.quantite * l.prixUnitaire)|euros }}</td></tr>{% endfor %}
-<tr><th colspan="3">Total</th><th>{{ commande.total|euros }}</th></tr></table></div>
+<tr><th colspan="3">Total des plats</th><th>{{ commande.total|euros }}</th></tr>
+{% if commande.reduction > 0 %}<tr><td colspan="3">Code {{ commande.codePromo }}</td><td>− {{ commande.reduction|euros }}</td></tr>{% endif %}
+<tr><td colspan="3">Frais de livraison</td><td>{{ commande.fraisLivraison|euros }}</td></tr>
+<tr><th colspan="3">Payé</th><th>{{ commande.montantPaye|euros }}</th></tr></table></div>
+{% if commande.estAnnulable %}
+<div class="carte"><h2>Annuler ma commande</h2>
+<p class="petit">Possible tant qu'un livreur n'a pas récupéré la commande. Avant l'acceptation par le restaurant, tout est remboursé et le code promo vous est rendu ; après, seuls les frais de livraison sont remboursés.</p>
+<form method="post" action="{{ path('app_commande_annuler', {id: commande.id}) }}">
+<p><label>Motif<br><select name="motif" required><option value="">Choisir…</option>{% for m in motifs %}<option value="{{ m.value }}">{{ m.libelle }}</option>{% endfor %}</select></label></p>
+<input type="hidden" name="_token" value="{{ csrf_token('commande') }}"><button class="secondaire">Annuler ma commande</button></form></div>
+{% endif %}
 {% endblock %}

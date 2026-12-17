@@ -31,6 +31,16 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Livraison/Domain'
                 prefix: 'App\Livraison\Domain'
+            Paiement:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Paiement/Domain'
+                prefix: 'App\Paiement\Domain'
+            Promotions:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Promotions/Domain'
+                prefix: 'App\Promotions\Domain'
 
 when@prod:
     doctrine:

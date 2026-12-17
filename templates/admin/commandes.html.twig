@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% block body %}
 <h1>Toutes les commandes (lecture seule)</h1>
-<div class="carte"><table><tr><th>N°</th><th>Date</th><th>Restaurant</th><th>Utilisateur</th><th>Total</th></tr>
-{% for c in commandes %}<tr><td>#{{ c.id }}</td><td>{{ c.passeeLe|date('d/m/Y H:i') }}</td><td>{{ c.restaurant.nom }}</td><td>{{ c.utilisateur.email }}</td><td>{{ c.total|euros }}</td></tr>
+<div class="carte"><table><tr><th>N°</th><th>Date</th><th>Restaurant</th><th>Utilisateur</th><th>Payé</th><th>État</th></tr>
+{% for c in commandes %}<tr><td>#{{ c.id }}</td><td>{{ c.passeeLe|date('d/m/Y H:i') }}</td><td>{{ c.restaurant.nom }}</td><td>{{ c.utilisateur.email }}</td><td>{{ c.montantPaye|euros }}</td><td>{{ c.etat.libelle }}</td></tr>
 {% else %}<tr><td colspan="5">Aucune commande.</td></tr>{% endfor %}</table></div>
 {% endblock %}

@@ -5,3 +5,26 @@
 /vendor/
 /.phpunit.cache/
 /phpunit.xml
+
+###> éditeurs et système ###
+/.idea/
+/.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+###< éditeurs et système ###
+
+###> Claude Code (réglages et mémoire locaux) ###
+/.claude/settings.local.json
+/.claude/projects/
+###< Claude Code ###
+
+###> tests et journaux ###
+/.phpunit.result.cache
+*.log
+###< tests et journaux ###
+
+###> symfony/asset-mapper et bundles publics ###
+/public/assets/
+/public/bundles/
+###< symfony/asset-mapper et bundles publics ###

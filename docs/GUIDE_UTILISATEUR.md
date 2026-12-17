@@ -36,7 +36,15 @@ de la règle entre crochets.
 - Le total des produits doit **atteindre** le minimum du restaurant.
 - La validation est refusée si le restaurant a fermé ou si un produit a été retiré de la carte entre-temps.
 - **Aucun paiement n'est demandé** : la commande validée est considérée comme payée.
-- Une commande validée ne peut plus être modifiée ni annulée.
+- Une commande validée ne peut plus être modifiée. Un champ **Code promo** (facultatif, ex. `PIZZA5`) retire une somme fixe des plats ; les frais de livraison (2,99 €) s'ajoutent.
+- Elle peut être **annulée** depuis son détail, avec un motif obligatoire, tant qu'un livreur ne l'a pas récupérée.
+
+### Annuler une commande
+
+- Avant l'acceptation par le restaurant : remboursement intégral et code promo rendu.
+- Après l'acceptation : seuls les frais de livraison sont remboursés, le restaurant est payé de ses plats et le code promo n'est pas rendu.
+- Sans réponse du restaurant en 3 minutes, la commande est annulée automatiquement et remboursée en entier (commande console `app:annuler-commandes-sans-reponse`, à planifier chaque minute).
+- Une fois la commande récupérée par un livreur, ou déjà annulée, l'annulation est refusée.
 
 ### Retrouver ses commandes
 
@@ -68,14 +76,14 @@ supprimé : le masquer et en créer un autre.
 
 ### Suivre les commandes
 
-L'onglet **Commandes** affiche les commandes de votre restaurant, de la plus récente à la plus ancienne.
+L'onglet **Commandes** affiche les commandes de votre restaurant, de la plus récente à la plus ancienne, avec leur état. **Accepter la commande** la prend en charge. Les annulations par les clients y sont signalées tout de suite.
 
 ## Livreur
 
 La page **Livraisons** contient :
 
-- **Disponibles** : adresse du restaurant et adresse de livraison. **Accepter** vous attribue la livraison.
-- **Mes livraisons acceptées** : les mêmes adresses et la date d'acceptation.
+- **Disponibles** : adresse du restaurant et adresse de livraison. Seules les commandes déjà acceptées par leur restaurant sont proposées. **Accepter** vous attribue la livraison et prévient le client (« Votre livreur arrive »).
+- **Mes livraisons acceptées** : les mêmes adresses, la date d'acceptation et l'état. **Commande récupérée**, puis **Commande livrée**, sont à indiquer ici. Si le client annule après l'acceptation du restaurant, la livraison est annulée et une indemnité de 2 € vous est due.
 
 La première acceptation l'emporte. Une acceptation ne peut pas être annulée. Le contenu de la commande
 et l'identité du destinataire ne sont pas affichés.

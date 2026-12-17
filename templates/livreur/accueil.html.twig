@@ -5,7 +5,9 @@
 {% for l in disponibles %}<tr><td>{{ l.adresseRestaurant }}</td><td>{{ l.adresseLivraison }}</td>
 <td><form method="post" action="{{ path('app_livreur_accepter', {id: l.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('livreur') }}"><button>Accepter</button></form></td></tr>
 {% else %}<tr><td colspan="3">Aucune livraison disponible.</td></tr>{% endfor %}</table></div>
-<div class="carte"><h2>Mes livraisons acceptées</h2><table><tr><th>Récupérer à (restaurant)</th><th>Livrer à</th><th>Acceptée le</th></tr>
-{% for l in mes_livraisons %}<tr><td>{{ l.adresseRestaurant }}</td><td>{{ l.adresseLivraison }}</td><td>{{ l.accepteeLe|date('d/m/Y H:i') }}</td></tr>
-{% else %}<tr><td colspan="3">Aucune.</td></tr>{% endfor %}</table></div>
+<div class="carte"><h2>Mes livraisons acceptées</h2><table><tr><th>Récupérer à (restaurant)</th><th>Livrer à</th><th>Acceptée le</th><th>État</th><th></th></tr>
+{% for l in mes_livraisons %}<tr><td>{{ l.adresseRestaurant }}</td><td>{{ l.adresseLivraison }}</td><td>{{ l.accepteeLe|date('d/m/Y H:i') }}</td>
+<td>{% if l.estAnnulee %}Annulée{% if l.commande.estAnnuleeAutomatiquement %} (sans réponse du restaurant){% else %} par le client{% endif %}{% if l.livreurEstLibere %} · livreur libéré{% endif %}{% if l.indemniteAnnulation > 0 %} · indemnité {{ l.indemniteAnnulation|euros }}{% endif %}{% else %}{{ l.commande.etat.libelle }}{% endif %}</td>
+<td>{% if not l.estAnnulee %}{% if l.commande.etat.value == 'acceptee' %}<form method="post" action="{{ path('app_livreur_recuperer', {id: l.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('livreur') }}"><button>Commande récupérée</button></form>{% elseif l.commande.etat.value == 'recuperee' %}<form method="post" action="{{ path('app_livreur_livrer', {id: l.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('livreur') }}"><button>Commande livrée</button></form>{% endif %}{% endif %}</td></tr>
+{% else %}<tr><td colspan="5">Aucune.</td></tr>{% endfor %}</table></div>
 {% endblock %}

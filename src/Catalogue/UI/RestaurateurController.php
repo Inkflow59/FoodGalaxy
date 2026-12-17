@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Catalogue\UI;
 
 use App\Catalogue\Application\GestionCatalogue;
+use App\Commande\Application\SuiviCommande;
+use App\Catalogue\Domain\NotificationRestaurant;
 use App\Catalogue\Domain\Produit;
 use App\Catalogue\Domain\Rubrique;
 use App\Commande\Infrastructure\CommandeRepository;
 use App\Shared\Domain\Argent;
+use Doctrine\ORM\EntityManagerInterface;
 use App\Shared\Domain\RegleMetierViolee;
 use App\Shared\UI\BaseController;
 use Symfony\Component\HttpFoundation\Request;
@@ -108,13 +111,24 @@ final class RestaurateurController extends BaseController
     }
 
     #[Route('/commandes', name: 'app_restaurateur_commandes')]
-    public function commandes(CommandeRepository $commandes): Response
+    public function commandes(CommandeRepository $commandes, EntityManagerInterface $em): Response
     {
         $restaurant = $this->catalogue->restaurantDe($this->compte());
 
         return $this->render('restaurateur/commandes.html.twig', [
             'restaurant' => $restaurant,
             'commandes' => $commandes->duRestaurant($restaurant),
+            'notifications' => $em->getRepository(NotificationRestaurant::class)->findBy(['restaurant' => $restaurant], ['id' => 'DESC']),
         ]);
+    }
+
+    /** R16a : le restaurateur accepte une commande de son restaurant. */
+    #[Route('/commandes/{id}/accepter', name: 'app_restaurateur_commande_accepter', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function accepterCommande(int $id, Request $request, SuiviCommande $suivi): Response
+    {
+        $this->verifierCsrf($request, 'restaurateur');
+        $this->executer(fn () => $suivi->accepter($this->compte(), $id), 'Commande acceptée.');
+
+        return $this->redirectToRoute('app_restaurateur_commandes');
     }
 }
